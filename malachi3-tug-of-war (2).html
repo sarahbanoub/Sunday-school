@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Malachi 3 Tug of War Quiz</title>
+<style>
+:root {
+  --a: #e85d04; --b: #0077b6;
+  --bg: #0a0a14; --surface: rgba(255,255,255,0.05);
+  --border: rgba(255,255,255,0.12); --text: #f0eeff;
+  --muted: #8888aa; --green: #4ade80; --red: #f87171;
+  --gold: #fbbf24; --radius: 14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);background:var(--bg);overflow:hidden}
+
+/* ===== SCREENS ===== */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.screen.hidden{display:none!important}
+
+/* ===== LANDING ===== */
+#landingScreen{background:radial-gradient(ellipse at 30% 40%,rgba(232,93,4,.12),transparent 60%),radial-gradient(ellipse at 70% 60%,rgba(0,119,182,.12),transparent 60%),var(--bg)}
+.landing-card{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:20px;padding:36px 32px;max-width:480px;width:100%;text-align:center}
+.landing-card h1{font-size:clamp(1.5rem,5vw,2.4rem);font-weight:800;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}
+.landing-card .subtitle{color:var(--muted);font-size:14px;margin-bottom:28px}
+.role-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.role-btn{padding:18px 12px;border-radius:var(--radius);border:2px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-weight:700;font-size:15px;transition:all .2s}
+.role-btn:hover{transform:translateY(-2px)}
+.role-btn.host-btn{border-color:var(--a);color:var(--a)}
+.role-btn.host-btn:hover{background:rgba(232,93,4,.1)}
+.role-btn.player-btn{border-color:var(--b);color:var(--b)}
+.role-btn.player-btn:hover{background:rgba(0,119,182,.1)}
+.role-btn .icon{font-size:28px;display:block;margin-bottom:6px}
+.input-row{display:flex;gap:8px;margin-bottom:12px}
+.txt-input{flex:1;background:rgba(255,255,255,.07);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:15px}
+.txt-input:focus{outline:none;border-color:rgba(255,255,255,.35)}
+.btn{padding:12px 28px;border-radius:10px;border:none;font-weight:700;font-size:15px;cursor:pointer;transition:all .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff}
+.btn-primary:hover{box-shadow:0 6px 20px rgba(108,92,231,.4)}
+.btn-sm{padding:8px 18px;font-size:13px}
+.btn-danger{background:#7f1d1d;color:#fca5a5}
+
+/* ===== HOST LOBBY ===== */
+#hostLobby{background:var(--bg)}
+.host-layout{width:100%;max-width:900px;display:flex;flex-direction:column;gap:16px;height:100vh;padding:16px}
+.top-bar{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.top-bar h2{font-size:1.3rem;font-weight:800}
+.lobby-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;overflow:hidden}
+.lobby-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;overflow-y:auto}
+.lobby-panel h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px}
+.team-section{margin-bottom:16px}
+.team-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:700}
+.dot-a{width:10px;height:10px;border-radius:50%;background:var(--a);flex-shrink:0}
+.dot-b{width:10px;height:10px;border-radius:50%;background:var(--b);flex-shrink:0}
+.player-list{display:flex;flex-direction:column;gap:6px;min-height:40px}
+.player-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:8px;padding:6px 10px;font-size:13px}
+.player-chip .avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.join-info{background:rgba(0,0,0,.3);border-radius:10px;padding:14px;text-align:center}
+.join-info .url{font-size:12px;color:var(--gold);word-break:break-all;margin:8px 0;background:rgba(255,255,255,.05);padding:8px;border-radius:8px}
+.join-info p{font-size:12px;color:var(--muted)}
+.game-code{font-size:2rem;font-weight:800;letter-spacing:.15em;color:var(--gold)}
+.config-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px}
+.config-row label{color:var(--muted);flex:1}
+.config-row select,.config-row input[type=number]{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:13px;width:80px}
+
+/* ===== HOST GAME ===== */
+#hostGame{background:var(--bg);flex-direction:column;justify-content:flex-start;overflow-y:auto}
+.hg-wrap{width:100%;max-width:860px;display:flex;flex-direction:column;gap:10px;padding:12px 16px;min-height:100vh}
+
+/* Score bar */
+.score-bar{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.score-chip{font-weight:800;font-size:1rem;padding:4px 16px;border-radius:99px;border:2px solid}
+.score-chip-a{color:var(--a);border-color:var(--a)}
+.score-chip-b{color:var(--b);border-color:var(--b)}
+
+/* Rope scene */
+.rope-scene{position:relative;height:140px;flex-shrink:0;overflow:hidden}
+.ground-line{position:absolute;bottom:0;left:0;right:0;height:2px;background:rgba(160,120,60,.3)}
+.cline{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.12);transform:translateX(-50%)}
+.cmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.6);z-index:20}
+.rope-el{position:absolute;top:50%;left:10%;right:10%;height:12px;margin-top:-6px;background:repeating-linear-gradient(90deg,#8B6914 0,#c8960a 8px,#8B6914 16px);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.5);transition:transform .8s cubic-bezier(.34,1.56,.64,1);z-index:5}
+.rope-knot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#ff2222;border:3px solid #cc0000;box-shadow:0 0 10px rgba(255,0,0,.6);z-index:10;transition:left .8s cubic-bezier(.34,1.56,.64,1)}
+.team-figs{position:absolute;bottom:18px;display:flex;align-items:flex-end;z-index:10}
+.team-figs-a{left:10px}
+.team-figs-b{right:10px;flex-direction:row-reverse}
+.fig-wrap svg{width:30px;height:54px;overflow:visible}
+.fig-wrap{margin:0 -2px;transition:transform .4s}
+.fig-wrap.pulling-a{animation:pullA .45s ease-in-out infinite alternate}
+.fig-wrap.pulling-b{animation:pullB .45s ease-in-out infinite alternate}
+@keyframes pullA{from{transform:translateX(0) rotate(-3deg)}to{transform:translateX(-2px) rotate(3deg)}}
+@keyframes pullB{from{transform:translateX(0) rotate(3deg)}to{transform:translateX(2px) rotate(-3deg)}}
+.fig-wrap.celebrate{animation:celeb .4s ease-in-out infinite alternate}
+@keyframes celeb{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-8px) rotate(6deg)}}
+
+/* Prog bar */
+.prog-wrap{height:8px;background:rgba(255,255,255,.06);border-radius:99px;overflow:visible;position:relative;flex-shrink:0}
+.prog-a{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--a),rgba(232,93,4,.4));transition:width .8s cubic-bezier(.34,1.56,.64,1)}
+.prog-b{position:absolute;right:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(270deg,var(--b),rgba(0,119,182,.4));transition:width .8s cubic-bezier(.34,1.56,.64,1)}
+.prog-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding-top:4px}
+
+/* Question panel */
+.q-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;flex:1}
+.turn-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.turn-badge{padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.turn-badge-a{background:rgba(232,93,4,.15);color:var(--a);border:1px solid rgba(232,93,4,.3)}
+.turn-badge-b{background:rgba(0,119,182,.15);color:var(--b);border:1px solid rgba(0,119,182,.3)}
+.q-meta{display:flex;justify-content:space-between;margin-bottom:8px}
+.q-type-badge{font-size:11px;font-weight:600;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.q-num{font-size:12px;color:var(--muted)}
+.q-verse{font-size:11px;color:var(--gold);margin-bottom:6px;font-style:italic}
+.q-text{font-size:clamp(1rem,2.5vw,1.25rem);font-weight:700;line-height:1.35;margin-bottom:14px}
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts-grid.one-col{grid-template-columns:1fr}
+.opt-btn{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:10px;padding:11px 14px;text-align:left;color:var(--text);cursor:pointer;font-size:clamp(.8rem,1.8vw,.95rem);font-weight:500;transition:all .18s;display:flex;align-items:center;gap:8px;line-height:1.3}
+.opt-btn:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);transform:translateY(-1px)}
+.opt-lbl{width:22px;height:22px;background:rgba(255,255,255,.1);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.opt-btn.correct{background:rgba(74,222,128,.12);border-color:var(--green);color:var(--green)}
+.opt-btn.wrong{background:rgba(248,113,113,.1);border-color:var(--red);color:var(--red)}
+.opt-btn:disabled{cursor:not-allowed}
+
+/* Feedback */
+.feedback{margin-top:10px;padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px;display:none;align-items:center;gap:8px}
+.feedback.show{display:flex}
+.feedback.ok{background:rgba(74,222,128,.1);color:var(--green);border:1px solid rgba(74,222,128,.25)}
+.feedback.bad{background:rgba(248,113,113,.08);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+.feedback.steal{background:rgba(251,191,36,.08);color:var(--gold);border:1px solid rgba(251,191,36,.25)}
+
+/* Steal panel */
+.steal-panel{margin-top:10px;padding:14px;background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.2);border-radius:10px;display:none}
+.steal-panel.show{display:block}
+.steal-panel p{font-size:13px;color:var(--gold);margin-bottom:10px;font-weight:600}
+
+/* Timer */
+.timer-wrap{height:4px;background:rgba(255,255,255,.05);border-radius:99px;overflow:hidden;flex-shrink:0}
+.timer-bar{height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width 1s linear;width:100%}
+
+/* Waiting for answer indicator */
+.waiting-indicator{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:10px;margin-top:8px;font-size:13px;color:var(--muted)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(0.7)}}
+
+/* Players answered list */
+.answered-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.answered-chip{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600}
+.answered-chip.correct{background:rgba(74,222,128,.15);color:var(--green)}
+.answered-chip.wrong{background:rgba(248,113,113,.1);color:var(--red)}
+
+/* ===== PLAYER SCREEN ===== */
+#playerScreen{background:var(--bg);padding:16px;overflow-y:auto}
+.player-wrap{width:100%;max-width:460px;display:flex;flex-direction:column;gap:12px;min-height:100vh;padding:12px 0}
+.player-header{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.team-tag{padding:4px 14px;border-radius:99px;font-weight:700;font-size:13px}
+.team-tag-a{background:rgba(232,93,4,.15);color:var(--a);border:1px solid rgba(232,93,4,.3)}
+.team-tag-b{background:rgba(0,119,182,.15);color:var(--b);border:1px solid rgba(0,119,182,.3)}
+.player-status{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+.player-status h3{font-size:1.1rem;font-weight:700;margin-bottom:6px}
+.player-status p{color:var(--muted);font-size:13px}
+.player-q-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;flex:1}
+.player-q-panel .q-text{font-size:clamp(.95rem,4vw,1.1rem)}
+.player-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.player-opt{padding:14px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--text);font-size:clamp(.85rem,3.5vw,1rem);font-weight:600;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:8px;min-height:54px}
+.player-opt:active{transform:scale(.97)}
+.player-opt.selected-a{border-color:var(--a);background:rgba(232,93,4,.12);color:var(--a)}
+.player-opt.selected-b{border-color:var(--b);background:rgba(0,119,182,.12);color:var(--b)}
+.player-opt.correct{border-color:var(--green);background:rgba(74,222,128,.12);color:var(--green)}
+.player-opt.wrong{border-color:var(--red);background:rgba(248,113,113,.1);color:var(--red)}
+.player-opt:disabled{cursor:not-allowed}
+.not-your-turn{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;gap:12px}
+.not-your-turn .big-icon{font-size:48px}
+.not-your-turn p{color:var(--muted);font-size:14px}
+.player-score-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+
+/* ===== WIN OVERLAY ===== */
+#winOverlay{position:fixed;inset:0;background:rgba(10,8,20,.93);backdrop-filter:blur(10px);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#winOverlay.hidden{display:none}
+#winOverlay h1{font-size:clamp(2rem,7vw,4rem);font-weight:800;margin-bottom:10px}
+.winner-badge{font-size:clamp(1.1rem,4vw,1.8rem);font-weight:800;padding:8px 32px;border-radius:99px;margin-bottom:20px}
+.win-a{background:rgba(232,93,4,.2);color:var(--a);border:2px solid var(--a)}
+.win-b{background:rgba(0,119,182,.2);color:var(--b);border:2px solid var(--b)}
+#winOverlay p{color:var(--muted);font-size:15px;max-width:460px;margin-bottom:24px}
+
+/* Confetti */
+#confettiCanvas{position:fixed;inset:0;pointer-events:none;z-index:199}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+
+/* Responsive */
+@media(max-width:600px){
+  .lobby-grid{grid-template-columns:1fr}
+  .opts-grid{grid-template-columns:1fr}
+  .player-opts{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== LANDING ===== -->
+<div class="screen" id="landingScreen">
+  <div class="landing-card">
+    <h1>🪢 Malachi 3 Quiz</h1>
+    <p class="subtitle">New King James Version · Tug of War · Team Battle</p>
+    <div class="role-btns">
+      <button class="role-btn host-btn" onclick="showHostSetup()">
+        <span class="icon">📺</span>Host<br><small style="font-weight:400;font-size:11px">Project on screen</small>
+      </button>
+      <button class="role-btn player-btn" onclick="showPlayerJoin()">
+        <span class="icon">📱</span>Join<br><small style="font-weight:400;font-size:11px">Play on phone</small>
+      </button>
+    </div>
+    <div id="hostSetupSection" style="display:none">
+      <div class="input-row">
+        <input class="txt-input" id="teamANameInput" placeholder="🔥 Team A Name" value="Red Flames" maxlength="16">
+        <input class="txt-input" id="teamBNameInput" placeholder="💎 Team B Name" value="Blue Tides" maxlength="16">
+      </div>
+      <div class="config-row">
+        <label>Pull steps to win:</label>
+        <input type="number" id="winStepsInput" value="5" min="3" max="10" style="width:60px">
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="createGame()">🚀 Create Game Room</button>
+    </div>
+    <div id="playerJoinSection" style="display:none">
+      <div class="input-row">
+        <input class="txt-input" id="playerNameInput" placeholder="Your name" maxlength="16">
+      </div>
+      <div class="input-row" style="margin-bottom:10px">
+        <input class="txt-input" id="gameCodeInput" placeholder="Game Code (e.g. MAL3)" maxlength="6" style="text-transform:uppercase">
+      </div>
+      <div id="joinTeamChoice" style="display:none;margin-bottom:12px">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:8px">Choose your team:</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="role-btn host-btn" style="padding:12px" onclick="joinGame('A')">
+            🔥 <span id="joinTeamAName">Team A</span>
+          </button>
+          <button class="role-btn player-btn" style="padding:12px" onclick="joinGame('B')">
+            💎 <span id="joinTeamBName">Team B</span>
+          </button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="lookupGame()" id="findGameBtn">🔍 Find Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HOST LOBBY ===== -->
+<div class="screen hidden" id="hostLobby">
+  <div class="host-layout">
+    <div class="top-bar">
+      <div>
+        <h2>📺 Host Lobby</h2>
+        <div style="font-size:12px;color:var(--muted)">Share the game code with students</div>
+      </div>
+      <button class="btn btn-primary" onclick="startGameFromLobby()" id="startGameBtn">▶ Start Game</button>
+    </div>
+    <div class="lobby-grid">
+      <div class="lobby-panel">
+        <h3>Players</h3>
+        <div class="team-section">
+          <div class="team-header"><div class="dot-a"></div><span id="lobbyTeamAName">Red Flames</span></div>
+          <div class="player-list" id="lobbyTeamA"></div>
+        </div>
+        <div class="team-section">
+          <div class="team-header"><div class="dot-b"></div><span id="lobbyTeamBName">Blue Tides</span></div>
+          <div class="player-list" id="lobbyTeamB"></div>
+        </div>
+      </div>
+      <div class="lobby-panel">
+        <h3>Join Info</h3>
+        <div class="join-info">
+          <p>Game Code</p>
+          <div class="game-code" id="displayCode">MAL3</div>
+          <p style="margin-top:6px;font-size:11px">Open this page on your phone and tap "Join"</p>
+          <div class="url" id="joinURL"></div>
+          <p>📱 Students enter the game code above</p>
+        </div>
+        <div style="margin-top:14px;font-size:13px;color:var(--muted)">
+          <strong style="color:var(--text)">Chapter:</strong> Malachi 3 (NKJV)<br>
+          <strong style="color:var(--text)">Questions:</strong> 20 questions from all 18 verses
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HOST GAME ===== -->
+<div class="screen hidden" id="hostGame">
+  <div class="hg-wrap">
+    <!-- Score -->
+    <div class="score-bar">
+      <div class="score-chip score-chip-a" id="hScoreA">🔥 Red: 0</div>
+      <div style="flex:1;text-align:center;font-size:12px;color:var(--muted)" id="hRound">Round 1</div>
+      <div class="score-chip score-chip-b" id="hScoreB">💎 Blue: 0</div>
+    </div>
+
+    <!-- Timer -->
+    <div class="timer-wrap"><div class="timer-bar" id="hTimerBar"></div></div>
+
+    <!-- Rope scene -->
+    <div class="rope-scene">
+      <div class="cline"></div><div class="cmark"></div>
+      <div class="team-figs team-figs-a" id="hFigsA"></div>
+      <div class="rope-el" id="hRope"><div class="rope-knot" id="hKnot"></div></div>
+      <div class="team-figs team-figs-b" id="hFigsB"></div>
+      <div class="ground-line"></div>
+    </div>
+
+    <!-- Progress -->
+    <div class="prog-wrap">
+      <div class="prog-a" id="hProgA" style="width:50%"></div>
+      <div class="prog-b" id="hProgB" style="width:50%"></div>
+    </div>
+    <div class="prog-labels">
+      <span id="hProgLabelA">← Red Flames</span>
+      <span id="hProgLabelB">Blue Tides →</span>
+    </div>
+
+    <!-- Question -->
+    <div class="q-panel">
+      <div class="turn-row">
+        <div class="turn-badge" id="hTurnBadge">Team A's Turn</div>
+        <div style="font-size:12px;color:var(--muted)" id="hStealing"></div>
+      </div>
+      <div class="q-meta">
+        <span class="q-type-badge" id="hQType">Multiple Choice</span>
+        <span class="q-num" id="hQNum">Q 1 / 20</span>
+      </div>
+      <div class="q-verse" id="hQVerse"></div>
+      <div class="q-text" id="hQText">Loading...</div>
+
+      <div class="waiting-indicator" id="hWaiting" style="display:none">
+        <div class="pulse"></div>
+        <span id="hWaitText">Waiting for players to answer...</span>
+      </div>
+      <div class="answered-chips" id="hAnsweredChips"></div>
+
+      <div class="opts-grid" id="hOptsGrid"></div>
+      <div class="feedback" id="hFeedback"></div>
+      <div class="steal-panel" id="hStealPanel">
+        <p>⚡ Steal! <span id="hStealTeam">Team B</span> can answer now!</p>
+        <div class="opts-grid" id="hStealGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PLAYER SCREEN ===== -->
+<div class="screen hidden" id="playerScreen">
+  <div class="player-wrap">
+    <div class="player-header">
+      <div>
+        <div style="font-weight:700;font-size:15px" id="pNameDisplay">Player</div>
+        <div style="font-size:11px;color:var(--muted)">Malachi 3 Quiz</div>
+      </div>
+      <div class="team-tag" id="pTeamTag">Team A</div>
+    </div>
+    <div class="player-score-row">
+      <span id="pScoreA">🔥 Team: 0</span>
+      <span id="pRound">Round 1</span>
+      <span id="pScoreB">💎 Team: 0</span>
+    </div>
+
+    <div id="pWaitingLobby" class="player-status">
+      <h3>⏳ Waiting for host...</h3>
+      <p>The host hasn't started the game yet. Get ready!</p>
+    </div>
+
+    <div id="pNotYourTurn" class="player-status" style="display:none">
+      <div class="not-your-turn">
+        <div class="big-icon">👀</div>
+        <h3 id="pWatchText">Watching...</h3>
+        <p id="pWatchSub">It's the other team's turn. Pay attention — you might get a steal!</p>
+      </div>
+    </div>
+
+    <div id="pQuestionPanel" class="player-q-panel" style="display:none">
+      <div class="q-verse" id="pQVerse"></div>
+      <div class="q-text" id="pQText">Question loading...</div>
+      <div class="player-opts" id="pOptsGrid"></div>
+      <div class="feedback" id="pFeedback" style="display:none"></div>
+    </div>
+
+    <div id="pStealPanel" class="steal-panel" style="display:none">
+      <p>⚡ Steal opportunity! Can your team answer?</p>
+      <div class="player-opts" id="pStealOpts"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== WIN OVERLAY ===== -->
+<div id="winOverlay" class="hidden">
+  <div class="winner-badge" id="winBadge">🏆 Team A Wins!</div>
+  <h1>🎉 Victory!</h1>
+  <p id="winDesc">Congratulations!</p>
+  <button class="btn btn-primary" onclick="resetAll()">🔄 Play Again</button>
+</div>
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+// =====================================================
+// MALACHI 3 NKJV — All 18 verses
+// =====================================================
+const MALACHI3 = {
+  1: `"Behold, I send My messenger, And he will prepare the way before Me. And the Lord, whom you seek, Will suddenly come to His temple, Even the Messenger of the covenant, In whom you delight. Behold, He is coming," Says the Lord of hosts.`,
+  2: `"But who can endure the day of His coming? And who can stand when He appears? For He is like a refiner's fire And like launderers' soap."`,
+  3: `"He will sit as a refiner and a purifier of silver; He will purify the sons of Levi, And purge them as gold and silver, That they may offer to the Lord An offering in righteousness."`,
+  4: `"Then the offering of Judah and Jerusalem Will be pleasant to the Lord, As in the days of old, As in former years."`,
+  5: `"And I will come near you for judgment; I will be a swift witness Against sorcerers, Against adulterers, Against perjurers, Against those who exploit wage earners and widows and orphans, And against those who turn away an alien — Because they do not fear Me," Says the Lord of hosts.`,
+  6: `"For I am the Lord, I do not change; Therefore you are not consumed, O sons of Jacob."`,
+  7: `"Yet from the days of your fathers You have gone away from My ordinances And have not kept them. Return to Me, and I will return to you," Says the Lord of hosts. "But you said, 'In what way shall we return?'"`,
+  8: `"Will a man rob God? Yet you have robbed Me! But you say, 'In what way have we robbed You?' In tithes and offerings."`,
+  9: `"You are cursed with a curse, For you have robbed Me, Even this whole nation."`,
+  10: `"Bring all the tithes into the storehouse, That there may be food in My house, And try Me now in this," Says the Lord of hosts, "If I will not open for you the windows of heaven And pour out for you such blessing That there will not be room enough to receive it."`,
+  11: `"And I will rebuke the devourer for your sakes, So that he will not destroy the fruit of your ground, Nor shall the vine fail to bear fruit for you in the field," Says the Lord of hosts.`,
+  12: `"And all nations will call you blessed, For you will be a delightful land," Says the Lord of hosts.`,
+  13: `"Your words have been harsh against Me," Says the Lord, "Yet you say, 'What have we spoken against You?'"`,
+  14: `"You have said, 'It is useless to serve God; What profit is it that we have kept His ordinance, And that we have walked as mourners Before the Lord of hosts?'"`,
+  15: `"So now we call the proud blessed, For those who do wickedness are raised up; They even tempt God and go free."`,
+  16: `Then those who feared the Lord spoke to one another, And the Lord listened and heard them; So a book of remembrance was written before Him For those who fear the Lord And who meditate on His name.`,
+  17: `"They shall be Mine," says the Lord of hosts, "On the day that I make them My jewels. And I will spare them As a man spares his own son who serves him."`,
+  18: `Then you shall again discern Between the righteous and the wicked, Between one who serves God And one who does not serve Him.`
+};
+
+// =====================================================
+// QUESTIONS (20) — all from Malachi 3 NKJV
+// =====================================================
+const QUESTIONS = [
+  // Verse 1
+  { type:'mc', verse:1, q:'In Malachi 3:1, what will the messenger do before the Lord?', a:'Prepare the way before Me', opts:['Build a temple','Prepare the way before Me','Announce judgement','Offer sacrifices'] },
+  { type:'tf', verse:1, q:'In Malachi 3:1, God says the Lord will GRADUALLY come to His temple.', a:'False', opts:['True','False'] },
+  // Verse 2
+  { type:'mc', verse:2, q:'In Malachi 3:2, the coming Lord is compared to what two things?', a:"A refiner's fire and launderers' soap", opts:["Thunder and lightning","A refiner's fire and launderers' soap","Wind and rain","A sword and shield"] },
+  { type:'tf', verse:2, q:'Malachi 3:2 says everyone will be able to easily stand when the Lord appears.', a:'False', opts:['True','False'] },
+  // Verse 3
+  { type:'mc', verse:3, q:'In Malachi 3:3, which group will be purified like gold and silver?', a:'The sons of Levi', opts:['The sons of David','The sons of Abraham','The sons of Levi','The sons of Israel'] },
+  // Verse 5
+  { type:'mc', verse:5, q:'In Malachi 3:5, God says He will be a swift witness against sorcerers and whom else?', a:'Adulterers, perjurers, and those who exploit the vulnerable', opts:['False prophets and idol worshippers','Adulterers, perjurers, and those who exploit the vulnerable','Tax collectors and priests','The Pharisees and scribes'] },
+  // Verse 6
+  { type:'tf', verse:6, q:'Malachi 3:6 says "For I am the Lord, I do not change."', a:'True', opts:['True','False'] },
+  { type:'fw', verse:6, q:'Complete the verse (Malachi 3:6): "Therefore you are not consumed, O sons of ___"', a:'Jacob', opts:['Abraham','Moses','Jacob','David'] },
+  // Verse 7
+  { type:'mc', verse:7, q:'In Malachi 3:7, what does God command the people to do?', a:'Return to Me', opts:['Build the temple','Pay their taxes','Return to Me','Fast for seven days'] },
+  { type:'tf', verse:7, q:'In Malachi 3:7, the people asked "In what way shall we return?"', a:'True', opts:['True','False'] },
+  // Verse 8
+  { type:'mc', verse:8, q:'According to Malachi 3:8, in what way had the people robbed God?', a:'In tithes and offerings', opts:['In prayer and worship','In tithes and offerings','In temple service','In building projects'] },
+  { type:'tf', verse:8, q:'Malachi 3:8 asks the question "Will a man rob God?"', a:'True', opts:['True','False'] },
+  // Verse 9
+  { type:'fw', verse:9, q:'Malachi 3:9 says "You are cursed with a ___" because they robbed God.', a:'Curse', opts:['Sin','Curse','Disease','Famine'] },
+  // Verse 10
+  { type:'mc', verse:10, q:'In Malachi 3:10, where were the people told to bring all the tithes?', a:'Into the storehouse', opts:['To the priests','To the king','Into the storehouse','To Jerusalem'] },
+  { type:'mc', verse:10, q:'In Malachi 3:10, God promises to open what if the people bring all the tithes?', a:'The windows of heaven', opts:['The gates of the city','The windows of heaven','The doors of the temple','The storerooms of the earth'] },
+  // Verse 11
+  { type:'tf', verse:11, q:'Malachi 3:11 says God will rebuke the devourer so it destroys their crops.', a:'False', opts:['True','False'] },
+  // Verse 12
+  { type:'fw', verse:12, q:'Malachi 3:12: "For you will be a ___ land," says the Lord of hosts.', a:'Delightful', opts:['Holy','Promised','Delightful','Peaceful'] },
+  // Verse 16
+  { type:'mc', verse:16, q:'In Malachi 3:16, what was written before the Lord for those who fear Him?', a:'A book of remembrance', opts:['A scroll of the law','A book of remembrance','A list of offerings','A record of sins'] },
+  // Verse 17
+  { type:'fw', verse:17, q:'Malachi 3:17: "They shall be Mine," says the Lord. On that day He will make them His ___.', a:'Jewels', opts:['People','Servants','Jewels','Warriors'] },
+  // Verse 18
+  { type:'tf', verse:18, q:'Malachi 3:18 says you shall discern between the righteous and the wicked.', a:'True', opts:['True','False'] },
+];
+
+function getTypeName(t){return t==='tf'?'True / False':t==='mc'?'Multiple Choice':'Complete the Verse'}
+
+// =====================================================
+// GAME STATE — shared via BroadcastChannel
+// =====================================================
+const CHANNEL_NAME = 'malachi3_tug';
+let bc = null;
+let role = null; // 'host' or 'player'
+
+let gameState = {
+  phase: 'lobby', // lobby | active | win
+  code: '',
+  teamAName: 'Red Flames',
+  teamBName: 'Blue Tides',
+  winSteps: 5,
+  players: [], // {id, name, team}
+  scores: {A:0, B:0},
+  ropePos: 0,
+  currentTeam: 'A',
+  currentQ: null,
+  qIndex: 0,
+  usedQs: [],
+  stealActive: false,
+  stealTeam: null,
+  answeredPlayers: [], // [{id,name,team,correct}]
+  winner: null,
+  timerRunning: false,
+};
+
+// For player
+let myId = 'p_' + Math.random().toString(36).slice(2,8);
+let myName = '';
+let myTeam = '';
+let myAnsweredThisQ = false;
+
+// =====================================================
+// BROADCAST CHANNEL HELPERS
+// =====================================================
+function initChannel(code) {
+  if (bc) bc.close();
+  bc = new BroadcastChannel(CHANNEL_NAME + '_' + code);
+  bc.onmessage = onMessage;
+}
+
+function broadcast(msg) {
+  if (bc) bc.postMessage(msg);
+}
+
+function onMessage(e) {
+  const msg = e.data;
+  if (role === 'host') hostHandleMessage(msg);
+  else if (role === 'player') playerHandleMessage(msg);
+}
+
+// =====================================================
+// LANDING PAGE
+// =====================================================
+function showHostSetup() {
+  document.getElementById('hostSetupSection').style.display = 'block';
+  document.getElementById('playerJoinSection').style.display = 'none';
+}
+function showPlayerJoin() {
+  document.getElementById('playerJoinSection').style.display = 'block';
+  document.getElementById('hostSetupSection').style.display = 'none';
+}
+
+function createGame() {
+  const code = 'MAL3';
+  gameState.code = code;
+  gameState.teamAName = document.getElementById('teamANameInput').value.trim() || 'Red Flames';
+  gameState.teamBName = document.getElementById('teamBNameInput').value.trim() || 'Blue Tides';
+  gameState.winSteps = parseInt(document.getElementById('winStepsInput').value) || 5;
+  gameState.players = [];
+  gameState.scores = {A:0,B:0};
+  gameState.ropePos = 0;
+  gameState.currentTeam = 'A';
+  gameState.usedQs = [];
+  gameState.qIndex = 0;
+  gameState.phase = 'lobby';
+
+  role = 'host';
+  initChannel(code);
+  saveState();
+
+  document.getElementById('displayCode').textContent = code;
+  document.getElementById('lobbyTeamAName').textContent = gameState.teamAName;
+  document.getElementById('lobbyTeamBName').textContent = gameState.teamBName;
+  document.getElementById('joinURL').textContent = window.location.href;
+
+  showScreen('hostLobby');
+  renderLobbyPlayers();
+
+  // Ping periodically to help late-joining players sync
+  setInterval(() => {
+    if (role === 'host' && (gameState.phase === 'lobby' || gameState.phase === 'active')) {
+      broadcast({ type: 'STATE_SYNC', state: exportState() });
+    }
+  }, 2000);
+}
+
+function saveState() {
+  try { localStorage.setItem('malachi3_state_' + gameState.code, JSON.stringify(exportState())); } catch(e){}
+}
+function exportState() {
+  return {
+    phase: gameState.phase,
+    code: gameState.code,
+    teamAName: gameState.teamAName,
+    teamBName: gameState.teamBName,
+    winSteps: gameState.winSteps,
+    players: gameState.players,
+    scores: gameState.scores,
+    ropePos: gameState.ropePos,
+    currentTeam: gameState.currentTeam,
+    currentQ: gameState.currentQ,
+    qIndex: gameState.qIndex,
+    stealActive: gameState.stealActive,
+    stealTeam: gameState.stealTeam,
+    answeredPlayers: gameState.answeredPlayers,
+    winner: gameState.winner,
+  };
+}
+function importState(s) {
+  Object.assign(gameState, s);
+}
+
+// =====================================================
+// PLAYER JOIN
+// =====================================================
+function lookupGame() {
+  const code = document.getElementById('gameCodeInput').value.trim().toUpperCase();
+  const name = document.getElementById('playerNameInput').value.trim();
+  if (!name) { alert('Enter your name!'); return; }
+  if (!code) { alert('Enter the game code!'); return; }
+  myName = name;
+
+  // Try to read state from localStorage
+  const saved = localStorage.getItem('malachi3_state_' + code);
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      document.getElementById('joinTeamAName').textContent = s.teamAName || 'Team A';
+      document.getElementById('joinTeamBName').textContent = s.teamBName || 'Team B';
+    } catch(e) {}
+  }
+  document.getElementById('joinTeamChoice').style.display = 'block';
+  document.getElementById('findGameBtn').style.display = 'none';
+  gameState.code = code;
+}
+
+function joinGame(team) {
+  myTeam = team;
+  role = 'player';
+  initChannel(gameState.code);
+
+  // Register with host
+  broadcast({ type: 'PLAYER_JOIN', id: myId, name: myName, team: myTeam });
+
+  showScreen('playerScreen');
+  document.getElementById('pNameDisplay').textContent = myName;
+  const isA = team === 'A';
+  document.getElementById('pTeamTag').textContent = (isA ? '🔥 ' : '💎 ') + (isA ? 'Team A' : 'Team B');
+  document.getElementById('pTeamTag').className = 'team-tag ' + (isA ? 'team-tag-a' : 'team-tag-b');
+
+  // Try sync from localStorage
+  const saved = localStorage.getItem('malachi3_state_' + gameState.code);
+  if (saved) {
+    try { importState(JSON.parse(saved)); playerSyncUI(); } catch(e){}
+  }
+  // Request fresh sync
+  broadcast({ type: 'REQUEST_SYNC', id: myId });
+}
+
+// =====================================================
+// HOST HANDLES MESSAGES
+// =====================================================
+function hostHandleMessage(msg) {
+  if (msg.type === 'PLAYER_JOIN') {
+    const exists = gameState.players.find(p => p.id === msg.id);
+    if (!exists) {
+      gameState.players.push({ id: msg.id, name: msg.name, team: msg.team });
+      renderLobbyPlayers();
+      saveState();
+    }
+    broadcast({ type: 'STATE_SYNC', state: exportState() });
+  }
+  if (msg.type === 'REQUEST_SYNC') {
+    broadcast({ type: 'STATE_SYNC', state: exportState() });
+  }
+  if (msg.type === 'PLAYER_ANSWER') {
+    hostReceiveAnswer(msg);
+  }
+}
+
+function hostReceiveAnswer(msg) {
+  if (gameState.phase !== 'active') return;
+  const alreadyAnswered = gameState.answeredPlayers.find(p => p.id === msg.id);
+  if (alreadyAnswered) return;
+
+  // Check if this player is on the right team for the current answering phase
+  const activeTeam = gameState.stealActive ? gameState.stealTeam : gameState.currentTeam;
+  if (msg.team !== activeTeam) return;
+
+  const correct = msg.answer === gameState.currentQ.a;
+  gameState.answeredPlayers.push({ id: msg.id, name: msg.name, team: msg.team, correct, answer: msg.answer });
+
+  // Send feedback to player
+  broadcast({ type: 'ANSWER_RESULT', playerId: msg.id, correct, correctAnswer: gameState.currentQ.a });
+
+  // Update host UI chips
+  renderAnsweredChips();
+
+  // First correct answer wins the point
+  if (correct) {
+    stopTimer();
+    processCorrectAnswer(msg.team, msg.name, msg.stealAttempt);
+  }
+}
+
+function processCorrectAnswer(team, playerName, isSteal) {
+  const tname = team === 'A' ? gameState.teamAName : gameState.teamBName;
+  const feedback = document.getElementById('hFeedback');
+  document.getElementById('hWaiting').style.display = 'none';
+
+  if (isSteal) {
+    feedback.className = 'feedback show steal';
+    feedback.innerHTML = `⚡ ${playerName} steals for ${tname}! 🎉`;
+  } else {
+    feedback.className = 'feedback show ok';
+    feedback.innerHTML = `✅ ${playerName} (${tname}) pulls the rope!`;
+  }
+
+  if (team === 'A') { gameState.scores.A++; gameState.ropePos--; }
+  else { gameState.scores.B++; gameState.ropePos++; }
+
+  updateRopeUI();
+  updateScoreUI();
+  celebrateTeam(team);
+  playSFX('pull');
+  saveState();
+  broadcast({ type: 'STATE_SYNC', state: exportState() });
+
+  setTimeout(() => {
+    if (Math.abs(gameState.ropePos) >= gameState.winSteps) {
+      triggerWin(gameState.ropePos < 0 ? 'A' : 'B');
+    } else {
+      // Switch turn
+      if (!isSteal) gameState.currentTeam = gameState.currentTeam === 'A' ? 'B' : 'A';
+      else gameState.currentTeam = team;
+      gameState.stealActive = false;
+      gameState.stealTeam = null;
+      advanceQuestion();
+    }
+  }, 2000);
+}
+
+// =====================================================
+// HOST GAME FLOW
+// =====================================================
+function startGameFromLobby() {
+  if (gameState.players.length === 0) {
+    if (!confirm('No players joined yet. Start anyway with host-controlled answers?')) return;
+  }
+  gameState.phase = 'active';
+  showScreen('hostGame');
+  renderFigures();
+  updateScoreUI();
+  updateRopeUI();
+  document.getElementById('hProgLabelA').textContent = '← ' + gameState.teamAName;
+  document.getElementById('hProgLabelB').textContent = gameState.teamBName + ' →';
+  saveState();
+  broadcast({ type: 'STATE_SYNC', state: exportState() });
+  advanceQuestion();
+}
+
+let questionPool = [];
+function advanceQuestion() {
+  if (questionPool.length === 0) {
+    questionPool = [...Array(QUESTIONS.length).keys()];
+  }
+  // Filter used
+  let pool = questionPool.filter(i => !gameState.usedQs.includes(i));
+  if (pool.length === 0) { gameState.usedQs = []; pool = [...Array(QUESTIONS.length).keys()]; }
+  const pickIdx = pool[Math.floor(Math.random() * pool.length)];
+  gameState.usedQs.push(pickIdx);
+  gameState.currentQ = { ...QUESTIONS[pickIdx] };
+  gameState.qIndex++;
+  gameState.answeredPlayers = [];
+  gameState.stealActive = false;
+  gameState.stealTeam = null;
+  saveState();
+  renderQuestion();
+  broadcast({ type: 'STATE_SYNC', state: exportState() });
+  startTimer();
+}
+
+function renderQuestion() {
+  const q = gameState.currentQ;
+  const isA = gameState.currentTeam === 'A';
+  const tname = isA ? gameState.teamAName : gameState.teamBName;
+
+  document.getElementById('hTurnBadge').textContent = tname + "'s Turn";
+  document.getElementById('hTurnBadge').className = 'turn-badge ' + (isA ? 'turn-badge-a' : 'turn-badge-b');
+  document.getElementById('hStealing').textContent = '';
+  document.getElementById('hQType').textContent = getTypeName(q.type);
+  document.getElementById('hQNum').textContent = `Q ${gameState.qIndex}`;
+  document.getElementById('hQVerse').textContent = `📖 Malachi 3:${q.verse} (NKJV)`;
+  document.getElementById('hQText').textContent = q.q;
+  document.getElementById('hFeedback').className = 'feedback';
+  document.getElementById('hStealPanel').className = 'steal-panel';
+  document.getElementById('hAnsweredChips').innerHTML = '';
+
+  const grid = document.getElementById('hOptsGrid');
+  grid.innerHTML = '';
+  grid.className = 'opts-grid' + (q.type === 'tf' ? '' : '');
+  const labels = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-lbl">${labels[i]}</span>${opt}`;
+    btn.onclick = () => hostPickAnswer(opt, btn);
+    grid.appendChild(btn);
+  });
+
+  // Show waiting indicator
+  const hasPl = gameState.players.filter(p => p.team === gameState.currentTeam).length > 0;
+  const wi = document.getElementById('hWaiting');
+  wi.style.display = hasPl ? 'flex' : 'none';
+  document.getElementById('hWaitText').textContent = `Waiting for ${tname} to answer...`;
+}
+
+function hostPickAnswer(chosen, btn) {
+  // Host can manually click to reveal or if no players
+  stopTimer();
+  disableHostOpts('hOptsGrid');
+  const correct = chosen === gameState.currentQ.a;
+  highlightHostOpts('hOptsGrid', correct ? null : chosen);
+  if (correct) {
+    btn.classList.add('correct');
+    playSFX('correct');
+    processCorrectAnswer(gameState.currentTeam, gameState.teamAName + ' Host', false);
+  } else {
+    btn.classList.add('wrong');
+    playSFX('wrong');
+    document.getElementById('hWaiting').style.display = 'none';
+    showHostSteal();
+  }
+}
+
+function showHostSteal() {
+  const stealTeam = gameState.currentTeam === 'A' ? 'B' : 'A';
+  gameState.stealActive = true;
+  gameState.stealTeam = stealTeam;
+  const stname = stealTeam === 'A' ? gameState.teamAName : gameState.teamBName;
+  const isA2 = stealTeam === 'A';
+
+  const fb = document.getElementById('hFeedback');
+  fb.className = 'feedback show bad';
+  fb.innerHTML = `❌ Wrong! ${stname} can steal!`;
+  document.getElementById('hStealing').textContent = `⚡ Steal: ${stname}`;
+
+  document.getElementById('hStealTeam').textContent = stname;
+  const sp = document.getElementById('hStealPanel');
+  sp.className = 'steal-panel show';
+  sp.style.borderColor = isA2 ? 'rgba(232,93,4,.3)' : 'rgba(0,119,182,.3)';
+
+  const sg = document.getElementById('hStealGrid');
+  sg.innerHTML = '';
+  sg.className = 'opts-grid';
+  const labels = ['A','B','C','D'];
+  gameState.currentQ.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.style.borderColor = isA2 ? 'rgba(232,93,4,.4)' : 'rgba(0,119,182,.4)';
+    btn.innerHTML = `<span class="opt-lbl">${labels[i]}</span>${opt}`;
+    btn.onclick = () => hostPickSteal(opt, btn, stealTeam);
+    sg.appendChild(btn);
+  });
+
+  const hasPl = gameState.players.filter(p => p.team === stealTeam).length > 0;
+  const wi = document.getElementById('hWaiting');
+  wi.style.display = hasPl ? 'flex' : 'none';
+  document.getElementById('hWaitText').textContent = `Waiting for ${stname} to steal...`;
+
+  saveState();
+  broadcast({ type: 'STATE_SYNC', state: exportState() });
+}
+
+function hostPickSteal(chosen, btn, stealTeam) {
+  stopTimer();
+  disableHostOpts('hStealGrid');
+  const correct = chosen === gameState.currentQ.a;
+  if (correct) {
+    btn.classList.add('correct');
+    playSFX('correct');
+    processCorrectAnswer(stealTeam, gameState.stealTeam === 'A' ? gameState.teamAName : gameState.teamBName, true);
+  } else {
+    btn.classList.add('wrong');
+    playSFX('wrong');
+    document.getElementById('hFeedback').className = 'feedback show bad';
+    document.getElementById('hFeedback').innerHTML = `❌ Steal missed! No point. Correct: "${gameState.currentQ.a}"`;
+    document.getElementById('hWaiting').style.display = 'none';
+    highlightHostOpts('hStealGrid', chosen);
+    gameState.stealActive = false;
+    gameState.currentTeam = gameState.currentTeam === 'A' ? 'B' : 'A';
+    saveState();
+    broadcast({ type: 'STATE_SYNC', state: exportState() });
+    setTimeout(advanceQuestion, 2200);
+  }
+}
+
+function disableHostOpts(gridId) {
+  document.getElementById(gridId).querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+}
+function highlightHostOpts(gridId, wrongChosen) {
+  document.getElementById(gridId).querySelectorAll('.opt-btn').forEach(b => {
+    const txt = b.textContent.trim().slice(1); // remove label
+    // match the text after the label span
+    if (b.textContent.includes(gameState.currentQ.a)) b.classList.add('correct');
+    if (wrongChosen && b.textContent.includes(wrongChosen)) b.classList.add('wrong');
+  });
+}
+
+function renderAnsweredChips() {
+  const chips = document.getElementById('hAnsweredChips');
+  chips.innerHTML = '';
+  gameState.answeredPlayers.forEach(p => {
+    const c = document.createElement('span');
+    c.className = 'answered-chip ' + (p.correct ? 'correct' : 'wrong');
+    c.textContent = (p.correct ? '✅' : '❌') + ' ' + p.name;
+    chips.appendChild(c);
+  });
+}
+
+// =====================================================
+// PLAYER HANDLES MESSAGES
+// =====================================================
+function playerHandleMessage(msg) {
+  if (msg.type === 'STATE_SYNC') {
+    importState(msg.state);
+    playerSyncUI();
+  }
+  if (msg.type === 'ANSWER_RESULT' && msg.playerId === myId) {
+    showPlayerFeedback(msg.correct, msg.correctAnswer);
+  }
+}
+
+function playerSyncUI() {
+  if (gameState.phase === 'lobby') {
+    document.getElementById('pWaitingLobby').style.display = 'block';
+    document.getElementById('pNotYourTurn').style.display = 'none';
+    document.getElementById('pQuestionPanel').style.display = 'none';
+    document.getElementById('pStealPanel').style.display = 'none';
+    return;
+  }
+  if (gameState.phase === 'win') {
+    if (!document.getElementById('winOverlay').classList.contains('hidden')) return;
+    document.getElementById('winBadge').textContent = '🏆 ' + (gameState.winner === 'A' ? gameState.teamAName : gameState.teamBName) + ' Wins!';
+    document.getElementById('winBadge').className = 'winner-badge ' + (gameState.winner === 'A' ? 'win-a' : 'win-b');
+    document.getElementById('winDesc').textContent = `Final score: ${gameState.teamAName} ${gameState.scores.A} – ${gameState.scores.B} ${gameState.teamBName}`;
+    document.getElementById('winOverlay').classList.remove('hidden');
+    return;
+  }
+
+  // Update score row
+  document.getElementById('pScoreA').textContent = '🔥 ' + gameState.teamAName + ': ' + gameState.scores.A;
+  document.getElementById('pScoreB').textContent = '💎 ' + gameState.teamBName + ': ' + gameState.scores.B;
+  document.getElementById('pRound').textContent = 'Q ' + gameState.qIndex;
+
+  const activeTeam = gameState.stealActive ? gameState.stealTeam : gameState.currentTeam;
+  const myTurn = myTeam === activeTeam;
+  const isSteal = gameState.stealActive && myTeam === gameState.stealTeam;
+
+  if (!myTurn) {
+    document.getElementById('pWaitingLobby').style.display = 'none';
+    document.getElementById('pNotYourTurn').style.display = 'block';
+    document.getElementById('pQuestionPanel').style.display = 'none';
+    document.getElementById('pStealPanel').style.display = 'none';
+    const otherTname = gameState.currentTeam === 'A' ? gameState.teamAName : gameState.teamBName;
+    document.getElementById('pWatchText').textContent = `It's ${otherTname}'s Turn`;
+    if (gameState.stealActive) {
+      document.getElementById('pWatchSub').textContent = 'The other team missed. Wait for next question.';
+    } else {
+      document.getElementById('pWatchSub').textContent = 'Pay attention — you might get a steal!';
+    }
+    if (gameState.currentQ) {
+      document.getElementById('pQuestionPanel').style.display = 'block';
+      renderPlayerQuestion(gameState.currentQ, false);
+    }
+    return;
+  }
+
+  document.getElementById('pWaitingLobby').style.display = 'none';
+  document.getElementById('pNotYourTurn').style.display = 'none';
+  document.getElementById('pStealPanel').style.display = 'none';
+
+  if (gameState.currentQ) {
+    if (isSteal) {
+      document.getElementById('pQuestionPanel').style.display = 'none';
+      document.getElementById('pStealPanel').style.display = 'block';
+      renderPlayerSteal(gameState.currentQ);
+    } else {
+      document.getElementById('pQuestionPanel').style.display = 'block';
+      renderPlayerQuestion(gameState.currentQ, true);
+    }
+  }
+}
+
+function renderPlayerQuestion(q, canAnswer) {
+  document.getElementById('pQVerse').textContent = `📖 Malachi 3:${q.verse} (NKJV)`;
+  document.getElementById('pQText').textContent = q.q;
+  const grid = document.getElementById('pOptsGrid');
+  grid.innerHTML = '';
+  const labels = ['A','B','C','D'];
+  const isA = myTeam === 'A';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'player-opt';
+    btn.innerHTML = `<span class="opt-lbl">${labels[i]}</span>${opt}`;
+    if (canAnswer && !myAnsweredThisQ) {
+      btn.onclick = () => playerSubmitAnswer(opt, btn, false);
+    } else {
+      btn.disabled = true;
+    }
+    grid.appendChild(btn);
+  });
+  myAnsweredThisQ = false;
+}
+
+function renderPlayerSteal(q) {
+  document.getElementById('pQVerse') && (document.getElementById('pQVerse').textContent = '');
+  const grid = document.getElementById('pStealOpts');
+  grid.innerHTML = '';
+  const labels = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'player-opt';
+    btn.innerHTML = `<span class="opt-lbl">${labels[i]}</span>${opt}`;
+    btn.onclick = () => playerSubmitAnswer(opt, btn, true);
+    grid.appendChild(btn);
+  });
+}
+
+function playerSubmitAnswer(chosen, btn, isSteal) {
+  myAnsweredThisQ = true;
+  // Disable all opts
+  const gridEl = isSteal ? document.getElementById('pStealOpts') : document.getElementById('pOptsGrid');
+  gridEl.querySelectorAll('.player-opt').forEach(b => b.disabled = true);
+  const teamClass = myTeam === 'A' ? 'selected-a' : 'selected-b';
+  btn.classList.add(teamClass);
+
+  broadcast({
+    type: 'PLAYER_ANSWER',
+    id: myId, name: myName, team: myTeam,
+    answer: chosen,
+    stealAttempt: isSteal
+  });
+}
+
+function showPlayerFeedback(correct, correctAnswer) {
+  const fb = document.getElementById('pFeedback');
+  fb.style.display = 'flex';
+  if (correct) {
+    fb.className = 'feedback show ok';
+    fb.innerHTML = `✅ Correct! You pulled the rope!`;
+    // Mark selected btn
+    const grids = [document.getElementById('pOptsGrid'), document.getElementById('pStealOpts')];
+    grids.forEach(g => {
+      g.querySelectorAll('.player-opt').forEach(b => {
+        if (b.textContent.includes(correctAnswer)) b.classList.add('correct');
+      });
+    });
+    playSFX('correct');
+  } else {
+    fb.className = 'feedback show bad';
+    fb.innerHTML = `❌ Wrong! Correct: "${correctAnswer}"`;
+    const grids = [document.getElementById('pOptsGrid'), document.getElementById('pStealOpts')];
+    grids.forEach(g => {
+      g.querySelectorAll('.player-opt').forEach(b => {
+        if (b.textContent.includes(correctAnswer)) b.classList.add('correct');
+      });
+    });
+    playSFX('wrong');
+  }
+}
+
+// =====================================================
+// TIMER
+// =====================================================
+let timerInterval2 = null;
+let timeLeft2 = 25;
+function startTimer() {
+  timeLeft2 = 25;
+  const bar = document.getElementById('hTimerBar');
+  if (!bar) return;
+  bar.style.transition = 'none';
+  bar.style.width = '100%';
+  setTimeout(() => {
+    bar.style.transition = 'width 25s linear';
+    bar.style.width = '0%';
+  }, 60);
+  clearInterval(timerInterval2);
+  timerInterval2 = setInterval(() => {
+    timeLeft2--;
+    if (timeLeft2 <= 0) {
+      clearInterval(timerInterval2);
+      timeOut2();
+    }
+  }, 1000);
+  gameState.timerRunning = true;
+}
+function stopTimer() {
+  clearInterval(timerInterval2);
+  const bar = document.getElementById('hTimerBar');
+  if (bar) { bar.style.transition = 'none'; }
+  gameState.timerRunning = false;
+}
+function timeOut2() {
+  document.getElementById('hWaiting').style.display = 'none';
+  disableHostOpts('hOptsGrid');
+  const fb = document.getElementById('hFeedback');
+  fb.className = 'feedback show bad';
+  fb.innerHTML = `⏰ Time's up! Steal opportunity!`;
+  highlightHostOpts('hOptsGrid', null);
+  showHostSteal();
+}
+
+// =====================================================
+// ROPE & SCORE UI
+// =====================================================
+function updateRopeUI() {
+  const maxShift = 28;
+  const shift = (gameState.ropePos / gameState.winSteps) * maxShift;
+  const rope = document.getElementById('hRope');
+  const knot = document.getElementById('hKnot');
+  if (rope) rope.style.transform = `translateX(${shift}%)`;
+  const knotPct = 50 + (gameState.ropePos / gameState.winSteps) * 35;
+  if (knot) knot.style.left = knotPct + '%';
+
+  const progVal = (gameState.ropePos + gameState.winSteps) / (gameState.winSteps * 2);
+  const pA = ((1 - progVal) * 100).toFixed(1);
+  const pB = (progVal * 100).toFixed(1);
+  const pa = document.getElementById('hProgA');
+  const pb = document.getElementById('hProgB');
+  if (pa) pa.style.width = pA + '%';
+  if (pb) pb.style.width = pB + '%';
+}
+
+function updateScoreUI() {
+  const sa = document.getElementById('hScoreA');
+  const sb = document.getElementById('hScoreB');
+  if (sa) sa.textContent = `🔥 ${gameState.teamAName}: ${gameState.scores.A}`;
+  if (sb) sb.textContent = `💎 ${gameState.teamBName}: ${gameState.scores.B}`;
+  const rnd = document.getElementById('hRound');
+  if (rnd) rnd.textContent = `Q ${gameState.qIndex}`;
+}
+
+// =====================================================
+// FIGURES
+// =====================================================
+function figSVG(color, facingLeft) {
+  const flip = facingLeft ? 'scale(-1,1) translate(-30,0)' : '';
+  return `<svg viewBox="0 0 30 54" fill="none"><g transform="${flip}">
+    <line x1="15" y1="13" x2="15" y2="32" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="15" cy="8" r="6" fill="${color}" opacity=".9"/>
+    <circle cx="12.5" cy="7.2" r="1" fill="white"/><circle cx="17.5" cy="7.2" r="1" fill="white"/>
+    <circle cx="12.8" cy="7.5" r=".5" fill="#222"/><circle cx="17.8" cy="7.5" r=".5" fill="#222"/>
+    <path d="M12 10.5 Q15 12.5 18 10.5" stroke="white" stroke-width="1" stroke-linecap="round" fill="none"/>
+    <line x1="15" y1="20" x2="4" y2="17" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+    <line x1="15" y1="20" x2="6" y2="25" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+    <line x1="15" y1="32" x2="10" y2="46" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+    <line x1="15" y1="32" x2="20" y2="46" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+    <line x1="10" y1="46" x2="5" y2="48" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+    <line x1="20" y1="46" x2="25" y2="48" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+  </g></svg>`;
+}
+
+function renderFigures() {
+  const fa = document.getElementById('hFigsA');
+  const fb = document.getElementById('hFigsB');
+  if (!fa) return;
+  fa.innerHTML = ''; fb.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement('div');
+    d.className = 'fig-wrap pulling-a';
+    d.innerHTML = figSVG('#e85d04', false);
+    d.style.animationDelay = (i*.15)+'s';
+    fa.appendChild(d);
+  }
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement('div');
+    d.className = 'fig-wrap pulling-b';
+    d.innerHTML = figSVG('#0077b6', true);
+    d.style.animationDelay = (i*.15)+'s';
+    fb.appendChild(d);
+  }
+}
+
+function celebrateTeam(team) {
+  const el = team === 'A' ? document.getElementById('hFigsA') : document.getElementById('hFigsB');
+  if (!el) return;
+  el.querySelectorAll('.fig-wrap').forEach(f => {
+    f.className = 'fig-wrap celebrate';
+    setTimeout(() => f.className = 'fig-wrap ' + (team === 'A' ? 'pulling-a' : 'pulling-b'), 1200);
+  });
+}
+
+// =====================================================
+// WIN
+// =====================================================
+function triggerWin(team) {
+  stopTimer();
+  gameState.phase = 'win';
+  gameState.winner = team;
+  saveState();
+  broadcast({ type: 'STATE_SYNC', state: exportState() });
+
+  const tname = team === 'A' ? gameState.teamAName : gameState.teamBName;
+  document.getElementById('winBadge').textContent = `🏆 ${tname} Wins!`;
+  document.getElementById('winBadge').className = 'winner-badge ' + (team === 'A' ? 'win-a' : 'win-b');
+  document.getElementById('winDesc').textContent = `Final score: ${gameState.teamAName} ${gameState.scores.A} – ${gameState.scores.B} ${gameState.teamBName}`;
+  document.getElementById('winOverlay').classList.remove('hidden');
+  playSFX('win');
+  startConfetti(team === 'A' ? '#e85d04' : '#0077b6');
+}
+
+function renderLobbyPlayers() {
+  const la = document.getElementById('lobbyTeamA');
+  const lb = document.getElementById('lobbyTeamB');
+  if (!la) return;
+  la.innerHTML = ''; lb.innerHTML = '';
+  gameState.players.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'player-chip';
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.style.background = p.team === 'A' ? 'rgba(232,93,4,.25)' : 'rgba(0,119,182,.25)';
+    av.style.color = p.team === 'A' ? '#e85d04' : '#0077b6';
+    av.textContent = p.name[0].toUpperCase();
+    chip.appendChild(av);
+    chip.appendChild(document.createTextNode(p.name));
+    (p.team === 'A' ? la : lb).appendChild(chip);
+  });
+}
+
+// =====================================================
+// SCREEN SWITCHER
+// =====================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function resetAll() {
+  document.getElementById('winOverlay').classList.add('hidden');
+  document.getElementById('confettiCanvas').getContext('2d').clearRect(0,0,99999,99999);
+  showScreen('landingScreen');
+  document.getElementById('hostSetupSection').style.display = 'none';
+  document.getElementById('playerJoinSection').style.display = 'none';
+}
+
+// =====================================================
+// AUDIO
+// =====================================================
+let audioCtx = null;
+function initAudio(){if(!audioCtx)audioCtx=new AudioContext()}
+function playSFX(type) {
+  try { initAudio(); } catch(e){return}
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);
+  if(type==='correct'){
+    o.frequency.setValueAtTime(523,audioCtx.currentTime);
+    o.frequency.setValueAtTime(784,audioCtx.currentTime+.12);
+    g.gain.setValueAtTime(.15,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.4);
+    o.start();o.stop(audioCtx.currentTime+.4);
+  } else if(type==='wrong'){
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(200,audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(80,audioCtx.currentTime+.3);
+    g.gain.setValueAtTime(.1,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.35);
+    o.start();o.stop(audioCtx.currentTime+.35);
+  } else if(type==='pull'){
+    o.type='triangle';
+    o.frequency.setValueAtTime(100,audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(160,audioCtx.currentTime+.15);
+    g.gain.setValueAtTime(.08,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.2);
+    o.start();o.stop(audioCtx.currentTime+.2);
+  } else if(type==='win'){
+    [523,659,784,1047].forEach((f,i)=>{
+      const oo=audioCtx.createOscillator(),gg=audioCtx.createGain();
+      oo.connect(gg);gg.connect(audioCtx.destination);
+      oo.frequency.value=f;
+      gg.gain.setValueAtTime(.12,audioCtx.currentTime+i*.1);
+      gg.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.1+.3);
+      oo.start(audioCtx.currentTime+i*.1);oo.stop(audioCtx.currentTime+i*.1+.3);
+    });
+  }
+}
+
+// =====================================================
+// CONFETTI
+// =====================================================
+let cParts=[],cRAF=null;
+function startConfetti(color){
+  const cv=document.getElementById('confettiCanvas');
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  const ctx=cv.getContext('2d');
+  cParts=[];
+  const cols=[color,'#fbbf24','#ffffff',color==='#e85d04'?'#ffa07a':'#87ceeb'];
+  for(let i=0;i<150;i++) cParts.push({x:Math.random()*cv.width,y:-30-Math.random()*120,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,color:cols[Math.floor(Math.random()*cols.length)],w:5+Math.random()*8,h:4+Math.random()*6,rot:Math.random()*Math.PI*2,rv:(Math.random()-.5)*.2});
+  function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    cParts=cParts.filter(p=>p.y<cv.height+40);
+    cParts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.rv;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()});
+    if(cParts.length>0) cRAF=requestAnimationFrame(loop);
+  }
+  if(cRAF)cancelAnimationFrame(cRAF);
+  cRAF=requestAnimationFrame(loop);
+}
+
+// Handle URL param for direct join link (optional)
+const urlP = new URLSearchParams(window.location.search);
+if (urlP.get('join')) {
+  document.getElementById('gameCodeInput').value = urlP.get('join').toUpperCase();
+  showPlayerJoin();
+}
+</script>
+</body>
+</html>
